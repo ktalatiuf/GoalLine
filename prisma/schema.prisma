@@ -1,0 +1,252 @@
+// World Cup Ticket Intel — Prisma Schema
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// Auth
+// ─────────────────────────────────────────────
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  passwordHash     String
+  displayName      String?
+  slackWebhookUrl  String?
+  riskPreference   RiskPreference @default(BALANCED)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  watchlistItems   WatchlistItem[]
+  alertRules       AlertRule[]
+
+  @@map("users")
+}
+
+enum RiskPreference {
+  CONSERVATIVE
+  BALANCED
+  AGGRESSIVE
+}
+
+// ─────────────────────────────────────────────
+// Matches
+// ─────────────────────────────────────────────
+
+model Match {
+  id                     String   @id @default(cuid())
+  slug                   String   @unique
+  homeTeam               String
+  awayTeam               String
+  venue                  String
+  city                   String
+  country                String
+  kickoffAt              DateTime
+  stage                  MatchStage
+  groupName              String?   // e.g. "Group A", null for knockouts
+  imageUrl               String?
+  vividSeatsProductionId String?   // Vivid Seats hermes API production ID
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  snapshots              TicketListingSnapshot[]
+  priceAggregates        SourcePriceAggregate[]
+  watchlistItems         WatchlistItem[]
+  alertRules             AlertRule[]
+  predictions            Prediction[]
+  seatCategorySnapshots  SeatCategorySnapshot[]
+
+  @@map("matches")
+}
+
+enum MatchStage {
+  GROUP
+  ROUND_OF_32
+  ROUND_OF_16
+  QUARTER_FINAL
+  SEMI_FINAL
+  THIRD_PLACE
+  FINAL
+}
+
+// ─────────────────────────────────────────────
+// Ticket Data
+// ─────────────────────────────────────────────
+
+model TicketListingSnapshot {
+  id          String   @id @default(cuid())
+  matchId     String
+  source      TicketSource
+  collectedAt DateTime @default(now())
+
+  section     String?
+  row         String?
+  quantity    Int?
+  listedPrice Float
+  totalPrice  Float?
+  currency    String   @default("USD")
+  seatCategory String?
+
+  match       Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, source, collectedAt])
+  @@map("ticket_listing_snapshots")
+}
+
+model SourcePriceAggregate {
+  id                String       @id @default(cuid())
+  matchId           String
+  source            TicketSource
+  collectedAt       DateTime     @default(now())
+
+  minPrice          Float
+  avgPrice          Float
+  medianPrice       Float
+  maxPrice          Float
+  sampleSize        Int
+  completenessStatus DataCompleteness @default(FULL)
+
+  match             Match        @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, source, collectedAt])
+  @@map("source_price_aggregates")
+}
+
+enum TicketSource {
+  VIVID_SEATS
+  STUBHUB
+}
+
+enum DataCompleteness {
+  FULL
+  PARTIAL
+  SPARSE
+  NONE
+}
+
+model SeatCategorySnapshot {
+  id           String       @id @default(cuid())
+  matchId      String
+  categoryName String       // "Category 1", "Category 2", "Category 3", "VIP / Hospitality", "Club"
+  collectedAt  DateTime     @default(now())
+  minPrice     Float
+  avgPrice     Float
+  medianPrice  Float
+  maxPrice     Float
+  listingCount Int
+  totalTickets Int
+  source       TicketSource @default(VIVID_SEATS)
+
+  match        Match        @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, collectedAt])
+  @@map("seat_category_snapshots")
+}
+
+// ─────────────────────────────────────────────
+// Watchlist
+// ─────────────────────────────────────────────
+
+model WatchlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  matchId   String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchId])
+  @@map("watchlist_items")
+}
+
+// ─────────────────────────────────────────────
+// Alerts
+// ─────────────────────────────────────────────
+
+model AlertRule {
+  id               String    @id @default(cuid())
+  userId           String
+  matchId          String
+  type             AlertType
+  targetPrice      Float?
+  percentDrop      Float?
+  enabled          Boolean   @default(true)
+  cooldownMinutes  Int       @default(60)
+  lastTriggeredAt  DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match            Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  events           AlertEvent[]
+
+  @@map("alert_rules")
+}
+
+model AlertEvent {
+  id             String        @id @default(cuid())
+  alertRuleId    String
+  triggeredAt    DateTime      @default(now())
+  payloadJson    Json
+  deliveryStatus DeliveryStatus @default(PENDING)
+
+  alertRule      AlertRule     @relation(fields: [alertRuleId], references: [id], onDelete: Cascade)
+
+  @@map("alert_events")
+}
+
+enum AlertType {
+  PRICE_TARGET       // notify if price <= targetPrice
+  PERCENT_DROP       // notify if price drops >= percentDrop%
+  BUY_SIGNAL         // notify if AI recommendation becomes BUY
+  PRICE_ZONE_ENTRY   // notify when price enters predicted buy zone
+}
+
+enum DeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+// ─────────────────────────────────────────────
+// AI Predictions
+// ─────────────────────────────────────────────
+
+model Prediction {
+  id              String             @id @default(cuid())
+  matchId         String
+  generatedAt     DateTime           @default(now())
+  confidenceScore Float              // 0–100
+  recommendation  Recommendation
+  predictedLow    Float
+  predictedHigh   Float
+  currentMedian   Float?
+  trend           TrendDirection
+  explanation     String?
+  modelVersion    String             @default("v1")
+
+  match           Match              @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, generatedAt])
+  @@map("predictions")
+}
+
+enum Recommendation {
+  BUY_NOW
+  WAIT
+  MONITOR
+}
+
+enum TrendDirection {
+  RISING
+  FALLING
+  STABLE
+  VOLATILE
+}
