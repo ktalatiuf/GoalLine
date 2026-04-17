@@ -17,7 +17,7 @@ import { formatPrice } from "@/lib/utils";
 
 interface PriceHistoryChartProps {
   data: CombinedPriceHistory[];
-  showSources?: boolean;
+  showSources?: boolean; // kept for API compatibility, no longer used
   predictedLow?: number;
   predictedHigh?: number;
 }
@@ -81,11 +81,7 @@ export function PriceHistoryChart({
 
   // Calculate y-axis domain with padding
   const allPrices = data
-    .flatMap((d) => [
-      d.vividSeatsMedian,
-      d.stubhubMedian,
-      d.combinedMedian,
-    ])
+    .flatMap((d) => [d.vividSeatsMedian, d.combinedMedian])
     .filter((p): p is number => p !== undefined && p > 0);
 
   const minP = Math.min(...allPrices);
@@ -105,10 +101,6 @@ export function PriceHistoryChart({
             <linearGradient id="vsGrad" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.8} />
               <stop offset="100%" stopColor="#0ea5e9" stopOpacity={1} />
-            </linearGradient>
-            <linearGradient id="shGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#a78bfa" stopOpacity={0.8} />
-              <stop offset="100%" stopColor="#8b5cf6" stopOpacity={1} />
             </linearGradient>
           </defs>
 
@@ -159,51 +151,16 @@ export function PriceHistoryChart({
             />
           )}
 
-          {showSources ? (
-            <>
-              <Line
-                type="monotone"
-                dataKey="vividSeatsMedian"
-                name="Vivid Seats"
-                stroke="#38bdf8"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 4, fill: "#38bdf8" }}
-                connectNulls
-              />
-              <Line
-                type="monotone"
-                dataKey="stubhubMedian"
-                name="StubHub"
-                stroke="#a78bfa"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 4, fill: "#a78bfa" }}
-                connectNulls
-              />
-            </>
-          ) : (
-            <Line
-              type="monotone"
-              dataKey="combinedMedian"
-              name="Median Price"
-              stroke="#38bdf8"
-              strokeWidth={2.5}
-              dot={false}
-              activeDot={{ r: 5, fill: "#38bdf8" }}
-              connectNulls
-            />
-          )}
-
-          {showSources && (
-            <Legend
-              wrapperStyle={{
-                fontSize: "12px",
-                paddingTop: "8px",
-                color: "hsl(var(--muted-foreground))",
-              }}
-            />
-          )}
+          <Line
+            type="monotone"
+            dataKey="vividSeatsMedian"
+            name="Vivid Seats"
+            stroke="#38bdf8"
+            strokeWidth={2.5}
+            dot={false}
+            activeDot={{ r: 5, fill: "#38bdf8" }}
+            connectNulls
+          />
         </LineChart>
       </ResponsiveContainer>
     </div>

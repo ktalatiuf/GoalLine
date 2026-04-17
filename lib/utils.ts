@@ -268,15 +268,109 @@ export function getTeamFlag(teamName: string): string {
 }
 
 // ─── Marketplace search URLs ──────────────────
-// Constructs live search links to VividSeats and StubHub.
-// These are real search pages — users land on actual listings.
+// Direct production URLs for each match on Vivid Seats.
+// Falls back to search when no production URL is available.
 
-export function getVividSeatsSearchUrl(homeTeam: string, awayTeam: string): string {
-  const query = encodeURIComponent(`${homeTeam} vs ${awayTeam} FIFA World Cup 2026`);
+const VIVID_SEATS_PRODUCTION_URLS: Record<number, string> = {
+  3: "https://www.vividseats.com/world-cup-soccer-tickets-bmo-field-6-12-2026--sports-soccer/production/5080436",
+  4: "https://www.vividseats.com/world-cup-soccer-tickets-sofi-stadium-6-12-2026--sports-soccer/production/5080437",
+  5: "https://www.vividseats.com/world-cup-soccer-tickets-gillette-stadium-6-13-2026--sports-soccer/production/5080438",
+  6: "https://www.vividseats.com/world-cup-soccer-tickets-bc-place-stadium-6-13-2026--sports-soccer/production/5080441",
+  7: "https://www.vividseats.com/world-cup-soccer-tickets-metlife-stadium-6-13-2026--sports-soccer/production/5080443",
+  8: "https://www.vividseats.com/world-cup-soccer-tickets-levis-stadium-6-13-2026--sports-soccer/production/5080444",
+  9: "https://www.vividseats.com/world-cup-soccer-tickets-lincoln-financial-field-6-14-2026--sports-soccer/production/5080446",
+  10: "https://www.vividseats.com/world-cup-soccer-tickets-nrg-stadium-6-14-2026--sports-soccer/production/5080447",
+  11: "https://www.vividseats.com/world-cup-soccer-tickets-att-stadium-6-14-2026--sports-soccer/production/5080449",
+  13: "https://www.vividseats.com/world-cup-soccer-tickets-hard-rock-stadium-6-15-2026--sports-soccer/production/5080453",
+  14: "https://www.vividseats.com/world-cup-soccer-tickets-mercedes-benz-stadium-6-15-2026--sports-soccer/production/5080454",
+  15: "https://www.vividseats.com/world-cup-soccer-tickets-sofi-stadium-6-15-2026--sports-soccer/production/5080456",
+  16: "https://www.vividseats.com/world-cup-soccer-tickets-lumen-field-6-15-2026--sports-soccer/production/5080457",
+  17: "https://www.vividseats.com/world-cup-soccer-tickets-metlife-stadium-6-16-2026--sports-soccer/production/5080458",
+  18: "https://www.vividseats.com/world-cup-soccer-tickets-gillette-stadium-6-16-2026--sports-soccer/production/5080460",
+  19: "https://www.vividseats.com/world-cup-soccer-tickets-geha-field-at-arrowhead-stadium-6-16-2026--sports-soccer/production/5080461",
+  20: "https://www.vividseats.com/world-cup-soccer-tickets-levis-stadium-6-16-2026--sports-soccer/production/5080463",
+  21: "https://www.vividseats.com/world-cup-soccer-tickets-bmo-field-6-17-2026--sports-soccer/production/5080464",
+  22: "https://www.vividseats.com/world-cup-soccer-tickets-att-stadium-6-17-2026--sports-soccer/production/5080466",
+  23: "https://www.vividseats.com/world-cup-soccer-tickets-nrg-stadium-6-17-2026--sports-soccer/production/5080468",
+  25: "https://www.vividseats.com/world-cup-soccer-tickets-mercedes-benz-stadium-6-18-2026--sports-soccer/production/5080471",
+  26: "https://www.vividseats.com/world-cup-soccer-tickets-sofi-stadium-6-18-2026--sports-soccer/production/5080473",
+  27: "https://www.vividseats.com/world-cup-soccer-tickets-bc-place-stadium-6-18-2026--sports-soccer/production/5080475",
+  29: "https://www.vividseats.com/world-cup-soccer-tickets-lincoln-financial-field-6-19-2026--sports-soccer/production/5080479",
+  30: "https://www.vividseats.com/world-cup-soccer-tickets-gillette-stadium-6-19-2026--sports-soccer/production/5080481",
+  31: "https://www.vividseats.com/world-cup-soccer-tickets-levis-stadium-6-19-2026--sports-soccer/production/5080482",
+  32: "https://www.vividseats.com/world-cup-soccer-tickets-lumen-field-6-19-2026--sports-soccer/production/5080483",
+  33: "https://www.vividseats.com/world-cup-soccer-tickets-bmo-field-6-20-2026--sports-soccer/production/5080485",
+  34: "https://www.vividseats.com/world-cup-soccer-tickets-geha-field-at-arrowhead-stadium-6-20-2026--sports-soccer/production/5080488",
+  36: "https://www.vividseats.com/world-cup-soccer-tickets-nrg-stadium-6-20-2026--sports-soccer/production/5080490",
+  37: "https://www.vividseats.com/world-cup-soccer-tickets-hard-rock-stadium-6-21-2026--sports-soccer/production/5080494",
+  38: "https://www.vividseats.com/world-cup-soccer-tickets-mercedes-benz-stadium-6-21-2026--sports-soccer/production/5080496",
+  39: "https://www.vividseats.com/world-cup-soccer-tickets-sofi-stadium-6-21-2026--sports-soccer/production/5080498",
+  40: "https://www.vividseats.com/world-cup-soccer-tickets-bc-place-stadium-6-21-2026--sports-soccer/production/5080499",
+  41: "https://www.vividseats.com/world-cup-soccer-tickets-metlife-stadium-6-22-2026--sports-soccer/production/5080500",
+  42: "https://www.vividseats.com/world-cup-soccer-tickets-lincoln-financial-field-6-22-2026--sports-soccer/production/5080513",
+  43: "https://www.vividseats.com/world-cup-soccer-tickets-att-stadium-6-22-2026--sports-soccer/production/5080516",
+  44: "https://www.vividseats.com/world-cup-soccer-tickets-levis-stadium-6-22-2026--sports-soccer/production/5080518",
+  45: "https://www.vividseats.com/world-cup-soccer-tickets-gillette-stadium-6-23-2026--sports-soccer/production/5080521",
+  46: "https://www.vividseats.com/world-cup-soccer-tickets-bmo-field-6-23-2026--sports-soccer/production/5080525",
+  47: "https://www.vividseats.com/world-cup-soccer-tickets-nrg-stadium-6-23-2026--sports-soccer/production/5080529",
+  49: "https://www.vividseats.com/world-cup-soccer-tickets-hard-rock-stadium-6-24-2026--sports-soccer/production/5080601",
+  50: "https://www.vividseats.com/world-cup-soccer-tickets-mercedes-benz-stadium-6-24-2026--sports-soccer/production/5080602",
+  51: "https://www.vividseats.com/world-cup-soccer-tickets-bc-place-stadium-6-24-2026--sports-soccer/production/5080604",
+  52: "https://www.vividseats.com/world-cup-soccer-tickets-lumen-field-6-24-2026--sports-soccer/production/5080607",
+  55: "https://www.vividseats.com/world-cup-soccer-tickets-lincoln-financial-field-6-25-2026--sports-soccer/production/5080643",
+  56: "https://www.vividseats.com/world-cup-soccer-tickets-metlife-stadium-6-25-2026--sports-soccer/production/5080645",
+  57: "https://www.vividseats.com/world-cup-soccer-tickets-att-stadium-6-25-2026--sports-soccer/production/5080649",
+  58: "https://www.vividseats.com/world-cup-soccer-tickets-geha-field-at-arrowhead-stadium-6-25-2026--sports-soccer/production/5080653",
+  59: "https://www.vividseats.com/world-cup-soccer-tickets-sofi-stadium-6-25-2026--sports-soccer/production/5080656",
+  60: "https://www.vividseats.com/world-cup-soccer-tickets-levis-stadium-6-25-2026--sports-soccer/production/5080661",
+  61: "https://www.vividseats.com/world-cup-soccer-tickets-gillette-stadium-6-26-2026--sports-soccer/production/5080674",
+  62: "https://www.vividseats.com/world-cup-soccer-tickets-bmo-field-6-26-2026--sports-soccer/production/5080677",
+  63: "https://www.vividseats.com/world-cup-soccer-tickets-lumen-field-6-26-2026--sports-soccer/production/5080680",
+  64: "https://www.vividseats.com/world-cup-soccer-tickets-bc-place-stadium-6-26-2026--sports-soccer/production/5080683",
+  65: "https://www.vividseats.com/world-cup-soccer-tickets-nrg-stadium-6-26-2026--sports-soccer/production/5080689",
+  67: "https://www.vividseats.com/world-cup-soccer-tickets-metlife-stadium-6-27-2026--sports-soccer/production/5080698",
+  68: "https://www.vividseats.com/world-cup-soccer-tickets-lincoln-financial-field-6-27-2026--sports-soccer/production/5080700",
+  69: "https://www.vividseats.com/world-cup-soccer-tickets-geha-field-at-arrowhead-stadium-6-27-2026--sports-soccer/production/5080707",
+  70: "https://www.vividseats.com/world-cup-soccer-tickets-att-stadium-6-27-2026--sports-soccer/production/5080712",
+  71: "https://www.vividseats.com/world-cup-soccer-tickets-hard-rock-stadium-6-27-2026--sports-soccer/production/5080718",
+  72: "https://www.vividseats.com/world-cup-soccer-tickets-mercedes-benz-stadium-6-27-2026--sports-soccer/production/5080721",
+  73: "https://www.vividseats.com/world-cup-soccer-tickets-sofi-stadium-6-28-2026--sports-soccer/production/5080724",
+  74: "https://www.vividseats.com/world-cup-soccer-tickets-gillette-stadium-6-29-2026--sports-soccer/production/5080727",
+  76: "https://www.vividseats.com/world-cup-soccer-tickets-nrg-stadium-6-29-2026--sports-soccer/production/5080729",
+  77: "https://www.vividseats.com/world-cup-soccer-tickets-metlife-stadium-6-30-2026--sports-soccer/production/5080730",
+  78: "https://www.vividseats.com/world-cup-soccer-tickets-att-stadium-6-30-2026--sports-soccer/production/5080731",
+  80: "https://www.vividseats.com/world-cup-soccer-tickets-mercedes-benz-stadium-7-1-2026--sports-soccer/production/5080828",
+  81: "https://www.vividseats.com/world-cup-soccer-tickets-levis-stadium-7-1-2026--sports-soccer/production/5080829",
+  82: "https://www.vividseats.com/world-cup-soccer-tickets-lumen-field-7-1-2026--sports-soccer/production/5080832",
+  83: "https://www.vividseats.com/world-cup-soccer-tickets-bmo-field-7-2-2026--sports-soccer/production/5080833",
+  84: "https://www.vividseats.com/world-cup-soccer-tickets-sofi-stadium-7-2-2026--sports-soccer/production/5080836",
+  85: "https://www.vividseats.com/world-cup-soccer-tickets-bc-place-stadium-7-2-2026--sports-soccer/production/5080838",
+  86: "https://www.vividseats.com/world-cup-soccer-tickets-hard-rock-stadium-7-3-2026--sports-soccer/production/5080839",
+  87: "https://www.vividseats.com/world-cup-soccer-tickets-geha-field-at-arrowhead-stadium-7-3-2026--sports-soccer/production/5080842",
+  88: "https://www.vividseats.com/world-cup-soccer-tickets-att-stadium-7-3-2026--sports-soccer/production/5080843",
+  89: "https://www.vividseats.com/world-cup-soccer-tickets-lincoln-financial-field-7-4-2026--sports-soccer/production/5080845",
+  90: "https://www.vividseats.com/world-cup-soccer-tickets-nrg-stadium-7-4-2026--sports-soccer/production/5080848",
+  91: "https://www.vividseats.com/world-cup-soccer-tickets-metlife-stadium-7-5-2026--sports-soccer/production/5080851",
+  93: "https://www.vividseats.com/world-cup-soccer-tickets-att-stadium-7-6-2026--sports-soccer/production/5080855",
+  94: "https://www.vividseats.com/world-cup-soccer-tickets-lumen-field-7-6-2026--sports-soccer/production/5080857",
+  95: "https://www.vividseats.com/world-cup-soccer-tickets-mercedes-benz-stadium-7-7-2026--sports-soccer/production/5080860",
+  96: "https://www.vividseats.com/world-cup-soccer-tickets-bc-place-stadium-7-7-2026--sports-soccer/production/5080861",
+  97: "https://www.vividseats.com/world-cup-soccer-tickets-gillette-stadium-7-9-2026--sports-soccer/production/5080863",
+  98: "https://www.vividseats.com/world-cup-soccer-tickets-sofi-stadium-7-10-2026--sports-soccer/production/5080864",
+  99: "https://www.vividseats.com/world-cup-soccer-tickets-hard-rock-stadium-7-11-2026--sports-soccer/production/5080865",
+  100: "https://www.vividseats.com/world-cup-soccer-tickets-geha-field-at-arrowhead-stadium-7-11-2026--sports-soccer/production/5080868",
+  101: "https://www.vividseats.com/world-cup-soccer-tickets-att-stadium-7-14-2026--sports-soccer/production/5080869",
+  102: "https://www.vividseats.com/world-cup-soccer-tickets-mercedes-benz-stadium-7-15-2026--sports-soccer/production/5080871",
+  103: "https://www.vividseats.com/world-cup-soccer-tickets-hard-rock-stadium-7-18-2026--sports-soccer/production/5080873",
+  104: "https://www.vividseats.com/world-cup-soccer-tickets-hard-rock-stadium-7-19-2026--sports-soccer/production/5080877",
+};
+
+export function getVividSeatsSearchUrl(matchNumber: number | null | undefined, homeTeam: string, awayTeam: string): string {
+  if (matchNumber && VIVID_SEATS_PRODUCTION_URLS[matchNumber]) {
+    return VIVID_SEATS_PRODUCTION_URLS[matchNumber];
+  }
+  const query = matchNumber
+    ? encodeURIComponent(`FIFA World Cup 2026 Match ${matchNumber}`)
+    : encodeURIComponent(`${homeTeam} vs ${awayTeam} FIFA World Cup 2026`);
   return `https://www.vividseats.com/search?searchTerm=${query}`;
-}
-
-export function getStubHubSearchUrl(homeTeam: string, awayTeam: string): string {
-  const query = encodeURIComponent(`${homeTeam} ${awayTeam} World Cup 2026`);
-  return `https://www.stubhub.com/find/s/?q=${query}`;
 }

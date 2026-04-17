@@ -117,7 +117,17 @@ export function generatePrediction(input: PredictionInput): PredictionOutput {
   // ── 8. Stage importance multiplier ───────────
   const stageMultiplier = stageImportance(stage) / 6; // normalize 1–6 → 0.17–1.0
 
-  // ── 9. Composite confidence score ────────────
+  // ── 9. Price position in historical range (0 = all-time low, 100 = all-time high)
+  const allMedians = sorted.map((r) => r.medianPrice);
+  const historicalMin = Math.min(...allMedians);
+  const historicalMax = Math.max(...allMedians);
+  const priceRange = historicalMax - historicalMin;
+  const pricePercentile =
+    priceRange === 0
+      ? 50
+      : Math.round(((currentMedian - historicalMin) / priceRange) * 100);
+
+  // ── 10. Composite confidence score ────────────
   // Start from base 50, apply adjustments
   let confidence = 50;
 
@@ -125,14 +135,9 @@ export function generatePrediction(input: PredictionInput): PredictionOutput {
   const dataBonus = Math.min(sorted.length * 2, 20);
   confidence += dataBonus;
 
-  // Falling trend + moderate urgency = good buy signal
-  if (trend === "FALLING" && daysLeft > 7) {
-    confidence += 15;
-  } else if (trend === "RISING") {
-    confidence -= 10; // prices going up = less confident in "buy now"
-  } else if (trend === "STABLE") {
-    confidence += 5;
-  }
+  // Trend confidence adjustments
+  if (trend === "STABLE") confidence += 5;
+  if (trend === "VOLATILE") confidence -= 10;
 
   // High volatility hurts confidence
   confidence -= volatilityScore * 0.2;
@@ -140,7 +145,7 @@ export function generatePrediction(input: PredictionInput): PredictionOutput {
   // Cross-source spread hurts confidence
   confidence -= spreadPenalty;
 
-  // Urgency: when kickoff is very close, confidence in "prices won't drop" rises
+  // Urgency: when kickoff is very close, confidence rises (prices won't drop)
   confidence += urgencyFactor * 10;
 
   // Stage importance: high-stakes games = demand premium; harder to predict dips
@@ -148,8 +153,7 @@ export function generatePrediction(input: PredictionInput): PredictionOutput {
 
   confidence = Math.min(Math.max(Math.round(confidence), 10), 95);
 
-  // ── 10. Price range forecast ──────────────────
-  // Momentum direction + volatility window
+  // ── 11. Price range forecast ──────────────────
   const momentumAdjustment = computeMomentumAdjustment(momentumScore, trend);
   const volatilityWindow = currentMedian * (volatilityScore / 100) * 0.5;
 
@@ -162,31 +166,60 @@ export function generatePrediction(input: PredictionInput): PredictionOutput {
     predictedLow * 1.05
   );
 
-  // ── 11. Recommendation ────────────────────────
+  // ── 12. Recommendation — price position is the primary signal ─────────────
+  // pricePercentile tells us where we are in the historical range.
+  // Trend tells us direction. Together they give a clear buy/wait signal.
   const buyThreshold = BUY_THRESHOLDS[riskPreference];
   const waitThreshold = WAIT_THRESHOLDS[riskPreference];
 
   let recommendation: Recommendation;
 
-  // If prices are falling and kickoff is far enough away, "WAIT"
-  if (trend === "FALLING" && daysLeft > 14 && confidence >= waitThreshold) {
-    recommendation = "WAIT";
-  } else if (
-    (trend === "FALLING" && daysLeft <= 14) ||
-    (trend === "STABLE" && daysLeft <= 7) ||
-    (daysLeft <= 3 && trend !== "FALLING")
-  ) {
-    // Near kickoff + prices stable/rising = buy window closing
-    recommendation = confidence >= buyThreshold ? "BUY_NOW" : "MONITOR";
-  } else if (confidence >= buyThreshold && trend !== "RISING") {
+  if (daysLeft <= 3) {
+    // Kickoff imminent — buy regardless of price position (last chance)
     recommendation = "BUY_NOW";
-  } else if (trend === "RISING" && confidence < buyThreshold) {
-    recommendation = "WAIT";
+  } else if (pricePercentile >= 80) {
+    // Near all-time highs — always wait, even if trend is stable
+    recommendation = daysLeft <= 7 ? "MONITOR" : "WAIT";
+  } else if (pricePercentile <= 20) {
+    // Near all-time lows — strong buy signal regardless of trend direction
+    // Exception: still falling fast with lots of time left → hold off briefly
+    if (trend === "FALLING" && daysLeft > 21) {
+      recommendation = "MONITOR"; // may go even lower
+    } else {
+      recommendation = confidence >= buyThreshold ? "BUY_NOW" : "MONITOR";
+    }
+  } else if (pricePercentile <= 40) {
+    // Below midpoint — lean buy, trend is the tiebreaker
+    if (trend === "RISING") {
+      recommendation = "BUY_NOW"; // low price and rising — act now before it climbs further
+    } else if (trend === "FALLING") {
+      recommendation = daysLeft > 14 ? "MONITOR" : "BUY_NOW"; // wait a bit if time allows
+    } else {
+      recommendation = confidence >= buyThreshold ? "BUY_NOW" : "MONITOR";
+    }
+  } else if (pricePercentile >= 60) {
+    // Above midpoint — lean wait, trend is the tiebreaker
+    if (trend === "FALLING") {
+      recommendation = daysLeft <= 7 ? "BUY_NOW" : "MONITOR"; // falling from high, nearly game time = buy
+    } else if (trend === "RISING") {
+      recommendation = "WAIT"; // high and rising — bad time to buy
+    } else {
+      recommendation = confidence >= waitThreshold ? "WAIT" : "MONITOR";
+    }
   } else {
-    recommendation = "MONITOR";
+    // Mid-range (40–60%) — use trend + urgency
+    if (trend === "FALLING" && daysLeft > 14) {
+      recommendation = "MONITOR"; // middle of range, still falling, wait for lower
+    } else if (trend === "RISING" && daysLeft > 7) {
+      recommendation = "WAIT"; // rising from middle, prices likely to peak
+    } else if (daysLeft <= 7) {
+      recommendation = "BUY_NOW"; // time pressure takes over
+    } else {
+      recommendation = "MONITOR";
+    }
   }
 
-  // ── 12. Explanation text ──────────────────────
+  // ── 13. Explanation text ──────────────────────
   const explanation = buildExplanation({
     trend,
     daysLeft,
@@ -196,6 +229,7 @@ export function generatePrediction(input: PredictionInput): PredictionOutput {
     spreadPenalty,
     stageMultiplier,
     riskPreference,
+    pricePercentile,
   });
 
   return {
@@ -302,62 +336,62 @@ function buildExplanation(params: {
   spreadPenalty: number;
   stageMultiplier: number;
   riskPreference: RiskPreference;
+  pricePercentile: number;
 }): string {
-  const {
-    trend,
-    daysLeft,
-    confidence,
-    recommendation,
-    volatilityScore,
-    spreadPenalty,
-    riskPreference,
-  } = params;
+  const { trend, daysLeft, recommendation, volatilityScore, riskPreference, pricePercentile } = params;
+
+  // Price position context
+  const pricePositionText =
+    pricePercentile >= 85
+      ? "Current prices are near their all-time high for this match"
+      : pricePercentile >= 65
+      ? "Prices are above the historical midpoint for this match"
+      : pricePercentile <= 15
+      ? "Prices are near their all-time low for this match"
+      : pricePercentile <= 35
+      ? "Prices are below the historical midpoint — a relatively favorable level"
+      : "Prices are in the mid-range of historical levels";
 
   const trendText =
     trend === "FALLING"
-      ? "Prices have been trending downward recently"
+      ? "and have been trending downward recently"
       : trend === "RISING"
-      ? "Prices have been climbing recently"
+      ? "and have been climbing recently"
       : trend === "VOLATILE"
-      ? "Prices have been volatile and unpredictable"
-      : "Prices have been relatively stable";
+      ? "with high day-to-day volatility"
+      : "with relatively stable momentum";
 
   const urgencyText =
     daysLeft <= 3
-      ? "Kickoff is imminent — last chance to buy"
+      ? "Kickoff is imminent — prices are unlikely to drop further."
       : daysLeft <= 7
-      ? `Only ${daysLeft} days until kickoff — limited time remaining`
+      ? `Only ${daysLeft} days until kickoff — the buying window is closing fast.`
       : daysLeft <= 14
-      ? `${daysLeft} days until kickoff — market approaching peak demand`
-      : `${daysLeft} days until kickoff — prices may still move`;
+      ? `${daysLeft} days until kickoff — demand typically spikes in the final two weeks.`
+      : `${daysLeft} days until kickoff — there is still time to watch for movement.`;
 
   const volatilityText =
     volatilityScore > 50
       ? "High price volatility reduces forecast reliability."
       : volatilityScore > 25
-      ? "Moderate volatility noted in price history."
-      : "Price behavior has been consistent.";
-
-  const spreadText =
-    spreadPenalty > 8
-      ? "Significant pricing divergence between StubHub and Vivid Seats."
+      ? "Moderate volatility noted in recent price history."
       : "";
 
   const riskText =
     riskPreference === "CONSERVATIVE"
-      ? "Using conservative thresholds — recommendation requires stronger signals."
+      ? "Conservative thresholds applied — requires stronger signals to recommend buying."
       : riskPreference === "AGGRESSIVE"
-      ? "Using aggressive thresholds — willing to act on moderate signals."
+      ? "Aggressive thresholds applied — acting on moderate buy signals."
       : "";
 
   const recText =
     recommendation === "BUY_NOW"
-      ? "Based on current trends and market conditions, now appears to be a favorable buying window."
+      ? "This combination of price level and timing makes now a favorable buying window."
       : recommendation === "WAIT"
-      ? "Prices may continue to fall — consider waiting for a better entry point."
-      : "Market signals are mixed — monitor for clearer direction before committing.";
+      ? "Given current price levels, waiting for a better entry point is advisable."
+      : "Signals are mixed — monitor for clearer direction before committing.";
 
-  return [trendText, urgencyText, volatilityText, spreadText, riskText, recText]
+  return [`${pricePositionText} ${trendText}.`, urgencyText, volatilityText, riskText, recText]
     .filter(Boolean)
     .join(" ");
 }

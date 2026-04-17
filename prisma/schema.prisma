@@ -17,7 +17,6 @@ model User {
   email            String   @unique
   passwordHash     String
   displayName      String?
-  slackWebhookUrl  String?
   riskPreference   RiskPreference @default(BALANCED)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -51,6 +50,8 @@ model Match {
   groupName              String?   // e.g. "Group A", null for knockouts
   imageUrl               String?
   vividSeatsProductionId String?   // Vivid Seats hermes API production ID
+  ticketDataEventId      Int?      // TicketData.com event ID (primary price source)
+  matchNumber            Int?      // FIFA match number (1–104)
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -191,13 +192,12 @@ model AlertRule {
 }
 
 model AlertEvent {
-  id             String        @id @default(cuid())
+  id             String    @id @default(cuid())
   alertRuleId    String
-  triggeredAt    DateTime      @default(now())
+  triggeredAt    DateTime  @default(now())
   payloadJson    Json
-  deliveryStatus DeliveryStatus @default(PENDING)
 
-  alertRule      AlertRule     @relation(fields: [alertRuleId], references: [id], onDelete: Cascade)
+  alertRule      AlertRule @relation(fields: [alertRuleId], references: [id], onDelete: Cascade)
 
   @@map("alert_events")
 }
@@ -207,12 +207,6 @@ enum AlertType {
   PERCENT_DROP       // notify if price drops >= percentDrop%
   BUY_SIGNAL         // notify if AI recommendation becomes BUY
   PRICE_ZONE_ENTRY   // notify when price enters predicted buy zone
-}
-
-enum DeliveryStatus {
-  PENDING
-  DELIVERED
-  FAILED
 }
 
 // ─────────────────────────────────────────────

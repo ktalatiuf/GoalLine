@@ -239,7 +239,6 @@ async function main() {
       passwordHash: demoHash,
       displayName: "Demo Fan",
       riskPreference: "BALANCED",
-      slackWebhookUrl: process.env.SLACK_WEBHOOK_URL ?? null,
     },
   });
 
@@ -251,7 +250,6 @@ async function main() {
       passwordHash: liveHash,
       displayName: "Live Data User",
       riskPreference: "AGGRESSIVE",
-      slackWebhookUrl: process.env.SLACK_WEBHOOK_URL ?? null,
     },
   });
 
@@ -415,7 +413,7 @@ async function main() {
   console.log("\n🎉 Seed complete!");
   console.log("   Demo:  demo@worldcuptickets.ai / demo1234");
   console.log("   Live:  live@worldcuptickets.ai / live1234");
-  console.log("\n   To use live Vivid Seats data: set DEMO_MODE=false in .env");
+;
 }
 
 function buildExplanation(

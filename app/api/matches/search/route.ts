@@ -3,8 +3,6 @@ import { db } from "@/lib/db";
 import { fetchAllMatchesPricing } from "@/providers/vividSeats";
 import type { MatchStage } from "@prisma/client";
 
-const LIVE_MODE = process.env.DEMO_MODE !== "true";
-
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -14,7 +12,7 @@ export async function GET(req: NextRequest) {
     const dateTo = searchParams.get("dateTo");
     const stage = searchParams.get("stage") as MatchStage | null;
     const page = parseInt(searchParams.get("page") ?? "1");
-    const pageSize = Math.min(parseInt(searchParams.get("pageSize") ?? "12"), 50);
+    const pageSize = Math.min(parseInt(searchParams.get("pageSize") ?? "12"), 200);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const where: any = {};
@@ -59,26 +57,17 @@ export async function GET(req: NextRequest) {
       db.match.count({ where }),
     ]);
 
-    // In live mode, fetch real prices for all matches in one search call
-    let livePriceMap = new Map<string, { minPrice: number; medianPrice: number }>();
-    if (LIVE_MODE) {
-      const allPrices = await fetchAllMatchesPricing();
-      Array.from(allPrices.entries()).forEach(([pid, summary]) => {
-        livePriceMap.set(pid, {
-          minPrice: summary.minPrice,
-          medianPrice: summary.medianPrice,
-        });
-      });
-    }
+    // Fetch live prices for all matches in one call
+    const allPrices = await fetchAllMatchesPricing();
+    const livePriceMap = new Map<string, { minPrice: number; medianPrice: number }>();
+    Array.from(allPrices.entries()).forEach(([pid, summary]) => {
+      livePriceMap.set(pid, { minPrice: summary.minPrice, medianPrice: summary.medianPrice });
+    });
 
     const result = matches.map((m) => {
       const agg = m.priceAggregates[0] ?? null;
       const prediction = m.predictions[0] ?? null;
-
-      // Use live price if available, otherwise fall back to seeded aggregate
-      const livePrice = m.vividSeatsProductionId
-        ? livePriceMap.get(m.vividSeatsProductionId)
-        : null;
+      const livePrice = m.vividSeatsProductionId ? livePriceMap.get(m.vividSeatsProductionId) : null;
 
       return {
         id: m.id,
@@ -93,6 +82,7 @@ export async function GET(req: NextRequest) {
         groupName: m.groupName,
         imageUrl: m.imageUrl,
         vividSeatsProductionId: m.vividSeatsProductionId,
+        matchNumber: m.matchNumber,
         minPrice: livePrice?.minPrice ?? agg?.minPrice ?? null,
         medianPrice: livePrice?.medianPrice ?? agg?.medianPrice ?? null,
         trend: prediction?.trend ?? null,

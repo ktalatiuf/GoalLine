@@ -22,6 +22,7 @@ interface MatchResult {
   kickoffAt: string;
   stage: MatchStage;
   groupName?: string | null;
+  matchNumber?: number | null;
   minPrice?: number | null;
   medianPrice?: number | null;
   trend?: TrendDirection | null;
@@ -31,9 +32,11 @@ interface MatchResult {
 
 const STAGES: MatchStage[] = [
   "GROUP",
+  "ROUND_OF_32",
   "ROUND_OF_16",
   "QUARTER_FINAL",
   "SEMI_FINAL",
+  "THIRD_PLACE",
   "FINAL",
 ];
 
@@ -55,6 +58,7 @@ export default function SearchPage() {
     if (team) params.set("team", team);
     if (location) params.set("location", location);
     if (stage) params.set("stage", stage);
+    params.set("pageSize", "200");
 
     try {
       const res = await fetch(`/api/matches/search?${params.toString()}`);

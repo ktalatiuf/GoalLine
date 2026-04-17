@@ -14,7 +14,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Navbar } from "@/components/layout/Navbar";
 import { SourceComparisonCard } from "@/components/match/SourceComparisonCard";
 import { PredictionPanel } from "@/components/match/PredictionPanel";
@@ -48,17 +47,8 @@ interface MatchDetail {
   stage: string;
   groupName?: string | null;
   vividSeatsProductionId?: string | null;
+  matchNumber?: number | null;
   vividSeats?: {
-    source: string;
-    minPrice: number;
-    avgPrice: number;
-    medianPrice: number;
-    maxPrice: number;
-    sampleSize: number;
-    collectedAt: string;
-    completenessStatus: string;
-  } | null;
-  stubhub?: {
     source: string;
     minPrice: number;
     avgPrice: number;
@@ -170,13 +160,8 @@ export default function MatchDetailPage() {
   if (!match) return null;
 
   const watched = isWatched(match.id);
-  const currentMedian =
-    match.vividSeats?.medianPrice ?? match.stubhub?.medianPrice;
-
-  const getInPrice = Math.min(
-    match.vividSeats?.minPrice ?? Infinity,
-    match.stubhub?.minPrice ?? Infinity
-  );
+  const currentMedian = match.vividSeats?.medianPrice ?? null;
+  const getInPrice = match.vividSeats?.minPrice ?? null;
 
   const trendDir = prediction?.trend as TrendDirection | undefined;
 
@@ -196,6 +181,11 @@ export default function MatchDetailPage() {
         <div className="rounded-2xl border border-border bg-gradient-to-br from-card via-card to-muted/20 p-6 mb-6 card-shine">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex-1">
+              {match.matchNumber && (
+                <p className="text-4xl font-black text-primary/60 font-mono leading-none mb-1">
+                  #{match.matchNumber}
+                </p>
+              )}
               <div className="flex items-center gap-2 mb-3">
                 <Badge variant="secondary">
                   {match.groupName ?? formatStage(match.stage as Parameters<typeof formatStage>[0])}
@@ -311,33 +301,14 @@ export default function MatchDetailPage() {
                 </div>
               </div>
 
-              <Tabs defaultValue="combined">
-                <TabsList className="mb-4">
-                  <TabsTrigger value="combined">Combined</TabsTrigger>
-                  <TabsTrigger value="sources">By Source</TabsTrigger>
-                </TabsList>
-                <TabsContent value="combined">
-                  {loadingHistory ? (
-                    <Skeleton className="h-72 w-full" />
-                  ) : (
-                    <PriceHistoryChart
-                      data={history}
-                      showSources={false}
-                      predictedLow={prediction?.predictedLow}
-                    />
-                  )}
-                </TabsContent>
-                <TabsContent value="sources">
-                  {loadingHistory ? (
-                    <Skeleton className="h-72 w-full" />
-                  ) : (
-                    <PriceHistoryChart
-                      data={history}
-                      showSources={true}
-                    />
-                  )}
-                </TabsContent>
-              </Tabs>
+              {loadingHistory ? (
+                <Skeleton className="h-72 w-full" />
+              ) : (
+                <PriceHistoryChart
+                  data={history}
+                  predictedLow={prediction?.predictedLow}
+                />
+              )}
 
               {/* Last updated */}
               {match.vividSeats?.collectedAt && (
@@ -350,9 +321,9 @@ export default function MatchDetailPage() {
             {/* Source comparison */}
             <SourceComparisonCard
               vividSeats={match.vividSeats as Parameters<typeof SourceComparisonCard>[0]["vividSeats"]}
-              stubhub={match.stubhub as Parameters<typeof SourceComparisonCard>[0]["stubhub"]}
               homeTeam={match.homeTeam}
               awayTeam={match.awayTeam}
+              matchNumber={match.matchNumber}
             />
           </div>
 
@@ -368,6 +339,7 @@ export default function MatchDetailPage() {
               matchSlug={slug}
               homeTeam={match.homeTeam}
               awayTeam={match.awayTeam}
+              matchNumber={match.matchNumber}
             />
 
             <AlertConfigPanel

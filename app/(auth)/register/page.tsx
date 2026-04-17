@@ -74,8 +74,8 @@ export default function RegisterPage() {
             <div className="mb-4 space-y-1.5">
               {[
                 "Save matches to your watchlist",
-                "AI-powered buy/wait alerts",
-                "Slack price notifications",
+                "AI-powered buy/wait recommendations",
+                "Price alerts with cooldown protection",
               ].map((benefit) => (
                 <div key={benefit} className="flex items-center gap-2 text-xs text-muted-foreground">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />

@@ -21,6 +21,7 @@ interface SeatCategoryBreakdownProps {
   matchSlug: string;
   homeTeam: string;
   awayTeam: string;
+  matchNumber?: number | null;
 }
 
 // ─── Category styling ─────────────────────────────────────────────────────────
@@ -127,13 +128,14 @@ export function SeatCategoryBreakdown({
   matchSlug,
   homeTeam,
   awayTeam,
+  matchNumber,
 }: SeatCategoryBreakdownProps) {
   const [categories, setCategories] = useState<CategoryData[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [cached, setCached] = useState(false);
 
-  const vsUrl = getVividSeatsSearchUrl(homeTeam, awayTeam);
+  const vsUrl = getVividSeatsSearchUrl(matchNumber, homeTeam, awayTeam);
 
   const load = async (showRefresh = false) => {
     if (showRefresh) setRefreshing(true);
@@ -222,9 +224,7 @@ export function SeatCategoryBreakdown({
             </a>
 
             <p className="text-[10px] text-muted-foreground/50 text-center leading-relaxed">
-              {process.env.NEXT_PUBLIC_DEMO_MODE === "true"
-                ? "Category data is simulated in demo mode."
-                : "Live data from Vivid Seats. Prices update every 2 hours."}
+              Live data from Vivid Seats. Prices update every 2 hours.
             </p>
           </>
         )}

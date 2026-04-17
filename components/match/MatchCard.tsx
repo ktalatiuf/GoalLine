@@ -30,6 +30,7 @@ interface MatchCardProps {
   kickoffAt: string;
   stage: string;
   groupName?: string | null;
+  matchNumber?: number | null;
   minPrice?: number | null;
   medianPrice?: number | null;
   trend?: TrendDirection | null;
@@ -48,6 +49,7 @@ export function MatchCard({
   kickoffAt,
   stage,
   groupName,
+  matchNumber,
   minPrice,
   medianPrice,
   trend,
@@ -82,11 +84,18 @@ export function MatchCard({
       <CardContent className="p-0">
         {/* Header */}
         <div className="relative p-4 pb-3 border-b border-border/50 bg-gradient-to-b from-card to-muted/20">
-          {/* Stage badge */}
+          {/* Match number + stage */}
           <div className="flex items-center justify-between mb-3">
-            <Badge variant="secondary" className="text-xs">
-              {groupName ?? formatStage(stage as Parameters<typeof formatStage>[0])}
-            </Badge>
+            <div className="flex items-center gap-2">
+              {matchNumber && (
+                <span className="text-xs font-bold text-primary/80 bg-primary/10 border border-primary/20 rounded px-1.5 py-0.5 font-mono">
+                  #{matchNumber}
+                </span>
+              )}
+              <Badge variant="secondary" className="text-xs">
+                {groupName ?? formatStage(stage as Parameters<typeof formatStage>[0])}
+              </Badge>
+            </div>
             {user && (
               <Button
                 variant="ghost"

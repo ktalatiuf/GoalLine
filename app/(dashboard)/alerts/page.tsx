@@ -6,20 +6,15 @@ import Link from "next/link";
 import {
   Bell,
   BellOff,
-  CheckCircle2,
-  XCircle,
   Clock,
   Trash2,
-  Settings2,
   Plus,
-  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Card, CardContent } from "@/components/ui/card";
 import { Navbar } from "@/components/layout/Navbar";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -67,16 +62,10 @@ export default function AlertsPage() {
   const router = useRouter();
   const [rules, setRules] = useState<AlertRuleWithMatch[]>([]);
   const [loading, setLoading] = useState(true);
-  const [slackWebhook, setSlackWebhook] = useState("");
-  const [savingWebhook, setSavingWebhook] = useState(false);
-  const [webhookSaved, setWebhookSaved] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
       router.push("/login");
-    }
-    if (user) {
-      setSlackWebhook(user.slackWebhookUrl ?? "");
     }
   }, [user, authLoading, router]);
 
@@ -114,21 +103,6 @@ export default function AlertsPage() {
     setRules((prev) => prev.filter((r) => r.id !== id));
   }
 
-  async function saveWebhook() {
-    setSavingWebhook(true);
-    try {
-      await fetch("/api/auth/me", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slackWebhookUrl: slackWebhook || null }),
-      });
-      setWebhookSaved(true);
-      setTimeout(() => setWebhookSaved(false), 3000);
-    } finally {
-      setSavingWebhook(false);
-    }
-  }
-
   if (authLoading || !user) return null;
 
   const activeCount = rules.filter((r) => r.enabled).length;
@@ -156,47 +130,6 @@ export default function AlertsPage() {
           </Button>
         </div>
 
-        {/* Slack webhook config */}
-        <Card className="mb-6">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Settings2 className="h-4 w-4 text-primary" />
-              Slack Delivery
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs text-muted-foreground mb-3">
-              Paste your Slack Incoming Webhook URL to receive alerts.{" "}
-              <a
-                href="https://api.slack.com/messaging/webhooks"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline inline-flex items-center gap-0.5"
-              >
-                How to create one
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </p>
-            <div className="flex gap-2">
-              <input
-                type="url"
-                value={slackWebhook}
-                onChange={(e) => setSlackWebhook(e.target.value)}
-                placeholder="https://hooks.slack.com/services/..."
-                className="flex-1 h-9 rounded-lg border border-input bg-muted/50 px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-              />
-              <Button size="sm" onClick={saveWebhook} disabled={savingWebhook}>
-                {webhookSaved ? "Saved ✓" : savingWebhook ? "Saving..." : "Save"}
-              </Button>
-            </div>
-            {!user.slackWebhookUrl && (
-              <p className="text-xs text-gold-400 mt-2">
-                ⚠ No webhook configured — alerts will be logged but not delivered
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
         {/* Alert rules */}
         {loading ? (
           <div className="space-y-3">
@@ -222,8 +155,6 @@ export default function AlertsPage() {
         ) : (
           <div className="space-y-3">
             {rules.map((rule) => {
-              const lastEvent = rule.recentEvents[0];
-
               return (
                 <Card key={rule.id} className={rule.enabled ? "" : "opacity-60"}>
                   <CardContent className="p-4">
@@ -266,24 +197,6 @@ export default function AlertsPage() {
                               <Bell className="h-3 w-3" />
                               Last triggered{" "}
                               {formatRelativeTime(rule.lastTriggeredAt)}
-                            </div>
-                          )}
-                          {lastEvent && (
-                            <div
-                              className={`flex items-center gap-1 ${
-                                lastEvent.deliveryStatus === "DELIVERED"
-                                  ? "text-emerald-400"
-                                  : "text-rose-400"
-                              }`}
-                            >
-                              {lastEvent.deliveryStatus === "DELIVERED" ? (
-                                <CheckCircle2 className="h-3 w-3" />
-                              ) : (
-                                <XCircle className="h-3 w-3" />
-                              )}
-                              {lastEvent.deliveryStatus === "DELIVERED"
-                                ? "Delivered"
-                                : "Failed"}
                             </div>
                           )}
                         </div>

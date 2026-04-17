@@ -20,8 +20,6 @@ export type AlertType =
   | "BUY_SIGNAL"
   | "PRICE_ZONE_ENTRY";
 export type DataCompleteness = "FULL" | "PARTIAL" | "SPARSE" | "NONE";
-export type DeliveryStatus = "PENDING" | "DELIVERED" | "FAILED";
-
 // ─── Match ───────────────────────────────────
 
 export interface Match {
@@ -125,7 +123,6 @@ export interface AlertEvent {
   alertRuleId: string;
   triggeredAt: string;
   payloadJson: Record<string, unknown>;
-  deliveryStatus: DeliveryStatus;
 }
 
 // ─── Auth ─────────────────────────────────────
@@ -134,7 +131,6 @@ export interface User {
   id: string;
   email: string;
   displayName?: string | null;
-  slackWebhookUrl?: string | null;
   riskPreference: RiskPreference;
   createdAt: string;
 }
@@ -200,15 +196,3 @@ export interface TrendAnalysis {
   dataPoints: number;
 }
 
-// ─── Slack ────────────────────────────────────
-
-export interface SlackAlertPayload {
-  matchTitle: string;
-  alertType: AlertType;
-  currentPrice: number;
-  targetPrice?: number;
-  percentDrop?: number;
-  recommendation?: Recommendation;
-  matchSlug: string;
-  appUrl: string;
-}

@@ -14,13 +14,12 @@ export const metadata: Metadata = {
     template: "%s | GoalLine",
   },
   description:
-    "Track World Cup 2026 resale ticket prices, get AI-powered buy/wait recommendations, and set alerts when prices hit your target. Data from StubHub and Vivid Seats.",
+    "Track World Cup 2026 resale ticket prices, get AI-powered buy/wait recommendations, and set alerts when prices hit your target. Data from Vivid Seats.",
   keywords: [
     "World Cup 2026 tickets",
     "FIFA tickets",
     "resale tickets analytics",
     "ticket price tracker",
-    "StubHub prices",
     "Vivid Seats prices",
   ],
   openGraph: {

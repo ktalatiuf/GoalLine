@@ -9,8 +9,6 @@ import {
   Bell,
   TrendingUp,
   ArrowRight,
-  CheckCircle2,
-  XCircle,
   Zap,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -271,11 +269,7 @@ export default function DashboardPage() {
                         className="flex items-center justify-between p-3 rounded-lg bg-muted/20 border border-border/50"
                       >
                         <div className="flex items-center gap-2">
-                          {event.deliveryStatus === "DELIVERED" ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-rose-400 shrink-0" />
-                          )}
+                          <Bell className="h-4 w-4 text-primary shrink-0" />
                           <div>
                             <p className="text-sm font-medium">
                               {event.matchTitle}

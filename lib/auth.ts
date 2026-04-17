@@ -101,7 +101,6 @@ export function formatUser(dbUser: {
   id: string;
   email: string;
   displayName: string | null;
-  slackWebhookUrl: string | null;
   riskPreference: string;
   createdAt: Date;
 }): User {
@@ -109,7 +108,6 @@ export function formatUser(dbUser: {
     id: dbUser.id,
     email: dbUser.email,
     displayName: dbUser.displayName,
-    slackWebhookUrl: dbUser.slackWebhookUrl,
     riskPreference: dbUser.riskPreference as User["riskPreference"],
     createdAt: dbUser.createdAt.toISOString(),
   };

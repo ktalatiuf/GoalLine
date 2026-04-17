@@ -23,13 +23,12 @@ export async function PATCH(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { displayName, slackWebhookUrl, riskPreference } = body;
+  const { displayName, riskPreference } = body;
 
   const user = await db.user.update({
     where: { id: auth.sub },
     data: {
       ...(displayName !== undefined && { displayName }),
-      ...(slackWebhookUrl !== undefined && { slackWebhookUrl }),
       ...(riskPreference !== undefined && { riskPreference }),
     },
   });

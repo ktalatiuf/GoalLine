@@ -20,7 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { href: "/matches/search", label: "Matches", icon: Search },
+  { href: "/matches/search", label: "Matches", icon: Search, auth: true },
   { href: "/watchlist", label: "Watchlist", icon: Star, auth: true },
   { href: "/alerts", label: "Alerts", icon: Bell, auth: true },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, auth: true },
@@ -46,8 +46,7 @@ export function Navbar() {
             <Trophy className="h-4 w-4 text-primary" />
           </div>
           <span className="font-bold text-sm tracking-tight hidden sm:block">
-            <span className="text-foreground">World Cup</span>{" "}
-            <span className="gradient-text">Ticket Intel</span>
+            <span className="gradient-text">GoalLine</span>
           </span>
         </Link>
 

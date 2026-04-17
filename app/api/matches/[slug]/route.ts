@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { fetchMatchPrice } from "@/providers/vividSeats";
 
-const LIVE_MODE = process.env.DEMO_MODE !== "true";
-
 export async function GET(
   _req: NextRequest,
   { params }: { params: { slug: string } }
@@ -27,10 +25,10 @@ export async function GET(
       return NextResponse.json({ error: "Match not found" }, { status: 404 });
     }
 
-    // ── Live mode: fetch real prices from Vivid Seats hermes API ───────────────
     let vividSeatsData = null;
 
-    if (LIVE_MODE && match.vividSeatsProductionId) {
+    // Try live Vivid Seats price first
+    if (match.vividSeatsProductionId) {
       const live = await fetchMatchPrice(match.vividSeatsProductionId);
       if (live) {
         vividSeatsData = {
@@ -46,7 +44,7 @@ export async function GET(
       }
     }
 
-    // ── Demo mode: use seeded DB aggregates ────────────────────────────────────
+    // Fall back to stored aggregate if live fetch unavailable
     if (!vividSeatsData) {
       const vsAgg = match.priceAggregates.find((a) => a.source === "VIVID_SEATS");
       if (vsAgg) {
@@ -77,8 +75,8 @@ export async function GET(
         groupName: match.groupName,
         imageUrl: match.imageUrl,
         vividSeatsProductionId: match.vividSeatsProductionId,
+        matchNumber: match.matchNumber,
         vividSeats: vividSeatsData,
-        stubhub: null,   // StubHub removed — only Vivid Seats
         prediction: match.predictions[0]
           ? {
               ...match.predictions[0],
