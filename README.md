@@ -1,4 +1,4 @@
-# World Cup Ticket Intel
+# GoalLine
 
 AI-powered resale ticket analytics for World Cup 2026. Track prices from StubHub and Vivid Seats, get buy/wait recommendations, set watchlists, and receive Slack alerts.
 
