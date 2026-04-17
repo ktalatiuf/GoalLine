@@ -1,5 +1,8 @@
 # GoalLine
 
+Backend Engineer: Krish Talati
+Frontend Engineer: Siddharth Bandaru
+
 AI-powered resale ticket analytics for FIFA World Cup 2026. Track prices from Vivid Seats, get buy/wait recommendations, set price alerts, and manage a match watchlist.
 
 All routes except the landing page require authentication.
